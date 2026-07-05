@@ -1,0 +1,17 @@
+# --- SECRETS : ne JAMAIS pousser sur GitHub ---
+cle_api.txt
+update_url.txt
+
+# --- artefacts de compilation (lourds, inutiles sur GitHub) ---
+dist/
+dist_rapide/
+build/
+build2/
+spec2/
+installateur/*.exe
+__pycache__/
+*.spec
+
+# divers
+*.tmp
+desktop.ini

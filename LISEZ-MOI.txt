@@ -1,0 +1,26 @@
+POINTAGE FACTURE LC COFFRAGES
+=============================
+
+MISE EN ROUTE (une seule fois)
+------------------------------
+- Ta cle API Anthropic doit etre collee dans le fichier "cle_api.txt". (Deja fait.)
+
+UTILISATION (chaque mois)
+-------------------------
+1. Double-clique sur "Lancer Pointage.bat" -> une page s'ouvre dans le navigateur.
+   (Laisse la fenetre noire ouverte pendant l'utilisation.)
+
+2. Clique "Parcourir..." et choisis TON dossier du mois
+   (celui ou tu as reuni toutes les factures fournisseurs).
+   -> Range le PDF du releve bancaire dans un SOUS-DOSSIER de ce dossier :
+      il sera retrouve automatiquement.
+
+3. Clique "Moulinette A" : l'IA lit chaque facture et la renomme
+   "Prix - Fournisseur - Reperage" (gere les avoirs et les PDF Amazon groupes).
+
+4. Clique "Moulinette B" : cree a cote du releve un fichier "(pointe)" surligne :
+      JAUNE = debit dont la facture a ete retrouvee
+      VERT  = entree d'argent
+      RIEN  = debit sans facture (a justifier)
+
+Pour arreter : ferme la fenetre noire.

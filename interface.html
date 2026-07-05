@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pointage Facture — LC COFFRAGES</title>
+<style>
+  :root{
+    --bg:#17171b; --surf:#1f1f25; --surf-bd:#2e2e36; --console:#101013;
+    --txt:#f2f0ec; --txt2:#a5a2ab; --txt3:#6e6b75; --txt4:#4a4852;
+    --coral:#e8524e; --coral-h:#ef6a66;
+    --jaune:#e5c454; --jaune-bg:#26231a; --vert:#6fcb8b; --vert-bg:#1a241d;
+    --mono:ui-monospace,'Cascadia Code',Consolas,'Courier New',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    font-weight:400; min-height:100vh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:28px 20px;
+  }
+  .app{width:100%; max-width:640px; display:flex; flex-direction:column}
+  button{font:inherit; cursor:pointer; transition:all .2s ease}
+  button:focus-visible{outline:2px solid var(--coral); outline-offset:3px}
+
+  /* ---------- header ---------- */
+  header{display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:26px}
+  .logo{flex-shrink:0; display:flex; align-items:center}
+  .logo img{height:78px; display:block}
+  .logo-txt{font-size:13px; font-weight:500; letter-spacing:2px; color:var(--txt)}
+  .logo-bar{width:26px; height:2px; background:var(--coral); margin-top:4px}
+  .dossier-pill{
+    background:var(--surf); border:0.5px solid var(--surf-bd); color:var(--txt2);
+    padding:8px 16px; border-radius:999px; font-family:var(--mono); font-size:12.5px;
+    display:flex; align-items:center; gap:8px; max-width:420px; overflow:hidden;
+  }
+  .dossier-pill:hover{border-color:#3e3e48; color:var(--txt)}
+  .dossier-pill .ic{color:var(--coral); flex-shrink:0; display:flex}
+  .dossier-pill .lbl{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .dossier-pill .empty{color:var(--coral)}
+
+  /* ---------- aperçu ---------- */
+  #apercu{
+    background:var(--surf); border:0.5px solid var(--surf-bd); border-radius:12px;
+    padding:12px 16px; margin-bottom:22px; display:none;
+  }
+  #apercu.visible{display:block}
+  #apercu-txt{font-size:13px; color:var(--txt2); cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center}
+  #apercu-txt strong{color:var(--txt); font-weight:500}
+  #apercu-txt .chev{color:var(--txt3); font-size:11px; transition:transform .2s ease}
+  #apercu.open #apercu-txt .chev{transform:rotate(180deg)}
+  #apercu-liste{
+    display:none; margin-top:10px; padding-top:10px; border-top:0.5px solid var(--surf-bd);
+    font-family:var(--mono); font-size:11.5px; line-height:1.9; color:var(--txt3);
+    max-height:150px; overflow-y:auto;
+  }
+  #apercu.open #apercu-liste{display:block}
+  #apercu-liste .releve{color:var(--jaune)}
+
+  /* ---------- titre ---------- */
+  .titre{text-align:center; margin-bottom:6px}
+  .titre h1{font-size:21px; font-weight:500; color:var(--txt)}
+  .titre p{font-size:13px; color:var(--txt3); margin-top:2px}
+
+  /* ---------- anneau ---------- */
+  #prog{display:flex; justify-content:center; margin:18px 0 10px}
+  #prog-fill{transition:stroke-dasharray .4s ease}
+  .ring-pct{font-size:38px; font-weight:500; fill:var(--txt)}
+  .ring-pct .u{font-size:20px; fill:#8a8791}
+  .ring-sub{font-size:13px; fill:#8a8791}
+
+  /* ---------- boutons ---------- */
+  .actions{display:flex; justify-content:center; gap:12px; margin-bottom:20px; flex-wrap:wrap}
+  .btn{padding:13px 32px; border-radius:999px; font-size:15px; border:none}
+  .btn-a{background:var(--coral); color:#fff; font-weight:500}
+  .btn-a:hover{background:var(--coral-h)}
+  .btn-b{background:transparent; color:var(--txt); border:1px solid #3a3a44}
+  .btn-b:hover{border-color:#55555f; background:rgba(255,255,255,0.03)}
+  .actions.busy .btn{opacity:.4; pointer-events:none}
+
+  /* ---------- légende ---------- */
+  .legende{display:flex; justify-content:center; gap:10px; margin-bottom:22px; flex-wrap:wrap}
+  .pill{font-size:11.5px; padding:5px 12px; border-radius:999px}
+  .pill-j{background:var(--jaune-bg); color:var(--jaune)}
+  .pill-v{background:var(--vert-bg); color:var(--vert)}
+  .pill-n{background:var(--surf); color:#8a8791; border:0.5px solid var(--surf-bd)}
+
+  /* ---------- console ---------- */
+  #log{
+    background:var(--console); border-radius:12px; padding:13px 18px;
+    font-family:var(--mono); font-size:11.5px; line-height:1.9;
+    height:170px; overflow-y:auto; color:var(--txt2);
+  }
+  #log::-webkit-scrollbar{width:6px}
+  #log::-webkit-scrollbar-thumb{background:#2e2e36; border-radius:3px}
+  #log .old{color:var(--txt4)}
+  #log .cur{color:var(--coral)}
+  #log .err{color:var(--coral); font-weight:500}
+
+  /* ---------- footer ---------- */
+  footer{display:flex; justify-content:space-between; align-items:center; margin-top:16px}
+  footer .slogan{font-size:11.5px; color:var(--txt4); font-style:italic}
+  .btn-quit{background:transparent; border:none; color:var(--txt4); font-size:11.5px}
+  .btn-quit:hover{color:var(--txt2)}
+
+  /* ---------- écran de fin ---------- */
+  #bye{display:none; text-align:center; padding:60px 0}
+  #bye p{color:var(--txt2); font-size:15px}
+  #bye .m{color:var(--txt4); font-size:12.5px; margin-top:8px}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important}
+  }
+  @media (max-width:560px){
+    header{flex-direction:column; align-items:flex-start; gap:12px}
+    .dossier-pill{max-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header>
+    <div class="logo">LOGO_IMG</div>
+    <button class="dossier-pill" onclick="choisir(this)" title="Choisir le dossier de travail">
+      <span class="ic">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </span>
+      <span class="lbl"><span id="path" class="empty">Choisir un dossier…</span><span id="compteur"></span></span>
+    </button>
+  </header>
+
+  <div id="apercu">
+    <div id="apercu-txt" onclick="toggleApercu()">
+      <span id="apercu-resume">Aperçu des fichiers détectés</span>
+      <span class="chev">▼</span>
+    </div>
+    <div id="apercu-liste"></div>
+    <button onclick="ouvrirDossier()" title="Ouvrir ce dossier dans l'explorateur Windows"
+      style="margin-top:11px;background:transparent;border:1px solid var(--coral);color:var(--coral);border-radius:8px;padding:7px 14px;font-size:12.5px;cursor:pointer">📂 Ouvrir le dossier</button>
+  </div>
+
+  <div class="titre">
+    <h1>Pointage des factures</h1>
+    <p id="sous-titre">Choisissez un dossier pour commencer</p>
+  </div>
+
+  <div id="prog">
+    <svg width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="Progression du traitement">
+      <circle cx="110" cy="110" r="84" fill="none" stroke="#26262d" stroke-width="10"/>
+      <circle id="prog-fill" cx="110" cy="110" r="84" fill="none" stroke="#e8524e" stroke-width="10"
+              stroke-linecap="round" stroke-dasharray="0 527.79" transform="rotate(-90 110 110)"/>
+      <text id="prog-pct" x="110" y="104" text-anchor="middle" class="ring-pct">—</text>
+      <text id="prog-txt" x="110" y="132" text-anchor="middle" class="ring-sub">en attente</text>
+    </svg>
+  </div>
+
+  <div class="actions" id="actions">
+    <button class="btn btn-a" id="btn-a" onclick="lancer('a',this)">Renommer</button>
+    <button class="btn btn-b" id="btn-b" onclick="lancer('b',this)">Rapprochement</button>
+  </div>
+
+  <div class="legende">
+    <span class="pill pill-j">● débit pointé (couleur = passe)</span>
+    <span class="pill pill-v">● entrée d'argent</span>
+    <span class="pill pill-n">○ débit à justifier</span>
+  </div>
+
+  <div id="log" aria-live="polite"><span class="old">Console prête. En attente d'un dossier…</span></div>
+
+  <footer>
+    <span class="slogan">Réactivité, Technicité, sont notre métier</span>
+    <button class="btn-quit" onclick="quitter(this)">Quitter ✕</button>
+  </footer>
+
+</div>
+
+<div id="bye">
+  <div class="logo-txt" style="margin-bottom:18px">LC COFFRAGES</div>
+  <p>Application fermée.</p>
+  <p class="m">Vous pouvez fermer cet onglet.</p>
+</div>
+
+<script>
+const CIRC = 527.79;               // 2 * PI * 84
+let polling = null;
+let dossierPret = false;
+
+const $ = id => document.getElementById(id);
+
+/* ---------- affichage ---------- */
+
+function setRing(fait, total){
+  const pct = total > 0 ? fait / total : 0;
+  $('prog-fill').setAttribute('stroke-dasharray', (pct * CIRC).toFixed(1) + ' ' + CIRC);
+  $('prog-pct').innerHTML = Math.round(pct * 100) + '<tspan class="u">%</tspan>';
+  $('prog-txt').textContent = fait + ' / ' + total + ' factures';
+}
+
+function ringIdle(){
+  $('prog-fill').setAttribute('stroke-dasharray', '0 ' + CIRC);
+  $('prog-pct').textContent = '—';
+  $('prog-txt').textContent = 'en attente';
+}
+
+function ringDone(total){
+  $('prog-fill').setAttribute('stroke-dasharray', CIRC + ' ' + CIRC);
+  $('prog-pct').textContent = '✓';
+  $('prog-txt').textContent = 'Terminé — ' + total + ' / ' + total;
+}
+
+function renderLog(lines, enCours){
+  const log = $('log');
+  log.innerHTML = '';
+  lines.forEach((l, i) => {
+    const div = document.createElement('div');
+    if (enCours && i === lines.length - 1){
+      div.className = 'cur';
+      div.textContent = '▸ ' + l;
+    } else {
+      div.className = i < lines.length - 6 ? 'old' : '';
+      div.textContent = l;
+    }
+    log.appendChild(div);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+
+function logLine(txt, cls){
+  const div = document.createElement('div');
+  if (cls) div.className = cls;
+  div.textContent = txt;
+  $('log').appendChild(div);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+function toggleApercu(){
+  $('apercu').classList.toggle('open');
+}
+
+async function ouvrirDossier(){
+  try{ await fetch('/ouvrir-dossier', {method:'POST'}); }
+  catch(e){ logLine('Impossible d\'ouvrir le dossier : ' + e.message, 'err'); }
+}
+
+/* ---------- actions ---------- */
+
+async function choisir(btn){
+  try{
+    const r = await fetch('/choisir', {method:'POST'});
+    const d = await r.json();
+    if (!d.path){ return; }
+
+    $('path').textContent = d.path;
+    $('path').classList.remove('empty');
+    $('compteur').textContent = ' · ' + d.nb_factures + ' fact. · ' + d.nb_releves + ' rel.';
+
+    $('apercu-resume').innerHTML =
+      '<strong>' + d.nb_factures + ' factures</strong> et <strong>' + d.nb_releves + ' relevés</strong> détectés — voir la liste';
+
+    const liste = $('apercu-liste');
+    liste.innerHTML = '';
+    (d.releves || []).forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'releve';
+      div.textContent = '▤ ' + f;
+      liste.appendChild(div);
+    });
+    (d.factures || []).forEach(f => {
+      const div = document.createElement('div');
+      div.textContent = '· ' + f;
+      liste.appendChild(div);
+    });
+
+    $('apercu').classList.add('visible');
+    $('sous-titre').textContent = 'Dossier prêt — lancez le renommage ou le rapprochement';
+    dossierPret = true;
+    ringIdle();
+    logLine('Dossier chargé : ' + d.path);
+    logLine(d.nb_factures + ' factures, ' + d.nb_releves + ' relevés détectés.');
+  } catch(e){
+    logLine('Erreur lors du choix du dossier : ' + e.message, 'err');
+  }
+}
+
+async function lancer(type, btn){
+  if (!dossierPret){
+    logLine('Choisissez d\'abord un dossier (bouton en haut à droite).', 'err');
+    return;
+  }
+  const endpoint = type === 'a' ? '/moulinette-a' : '/moulinette-b';
+  const labelInitial = btn.textContent;
+
+  try{
+    $('actions').classList.add('busy');
+    btn.textContent = 'En cours…';
+    $('sous-titre').textContent = type === 'a' ? 'Renommage des factures en cours' : 'Rapprochement bancaire en cours';
+    setRing(0, 1);
+    $('prog-txt').textContent = 'démarrage…';
+
+    await fetch(endpoint, {method:'POST'});
+
+    polling = setInterval(async () => {
+      try{
+        const r = await fetch('/progress');
+        const p = await r.json();
+        setRing(p.fait, p.total);
+        if (p.log && p.log.length) renderLog(p.log, !p.termine);
+        if (p.termine){
+          clearInterval(polling); polling = null;
+          ringDone(p.total);
+          $('actions').classList.remove('busy');
+          btn.textContent = labelInitial;
+          $('sous-titre').textContent = 'Traitement terminé';
+          logLine('— Terminé. —');
+        }
+      } catch(e){
+        clearInterval(polling); polling = null;
+        $('actions').classList.remove('busy');
+        btn.textContent = labelInitial;
+        logLine('Connexion au serveur perdue : ' + e.message, 'err');
+      }
+    }, 800);
+
+  } catch(e){
+    $('actions').classList.remove('busy');
+    btn.textContent = labelInitial;
+    logLine('Erreur au lancement : ' + e.message, 'err');
+  }
+}
+
+async function quitter(btn){
+  if (polling) clearInterval(polling);
+  try{ await fetch('/quitter', {method:'POST'}); } catch(e){}
+  $('app').style.display = 'none';
+  $('bye').style.display = 'block';
+}
+</script>
+</body>
+</html>
