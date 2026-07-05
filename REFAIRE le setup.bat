@@ -10,11 +10,11 @@ echo.
 echo [1/2] Compilation du lanceur + librairies... patiente quelques minutes
 python -m PyInstaller --onedir --noconsole --clean --noconfirm ^
   --name "Pointage Facture LC COFFRAGES" ^
-  --collect-all uvicorn --collect-all anthropic --collect-all pymupdf ^
-  --collect-all fastapi --collect-all pydantic ^
-  --hidden-import tkinter --hidden-import _tkinter ^
+  --collect-all uvicorn --collect-all anthropic --collect-all pymupdf --collect-all fitz ^
+  --collect-all fastapi --collect-all pydantic --collect-all certifi --collect-all httpx ^
+  --hidden-import fitz --hidden-import httpx --hidden-import tkinter --hidden-import _tkinter ^
   --distpath "dist_rapide" --workpath "build2" --specpath "spec2" ^
-  "launcher.py"
+  "app.py"
 if errorlevel 1 goto erreur
 
 echo.

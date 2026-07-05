@@ -24,12 +24,67 @@ if "--pick-folder" in sys.argv:
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 import uvicorn
-import moulinettes
+import anthropic, fitz, pydantic  # importes ici pour etre bien embarques dans l'exe
+                                  # (moulinettes, charge dynamiquement, les utilise)
 
 if getattr(sys, "frozen", False):
     BASE = os.path.dirname(sys.executable)          # dossier ou se trouve l'exe
 else:
     BASE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _auto_update():
+    """Si update_url.txt existe, telecharge la derniere version du code
+    (moulinettes.py, interface.html, logo.png) depuis le lien GitHub. Silencieux :
+    hors ligne ou lien absent -> on garde les fichiers locaux."""
+    if not getattr(sys, "frozen", False):
+        return   # en dev (ton PC) on edite le code en local -> pas d'auto-update
+    cfg = os.path.join(BASE, "update_url.txt")
+    if not os.path.exists(cfg):
+        return
+    try:
+        base_url = open(cfg, encoding="utf-8-sig").read().strip().rstrip("/") + "/"  # -sig : ignore un BOM eventuel
+    except Exception:
+        return
+    if not base_url.startswith("http"):
+        return
+    try:
+        import httpx
+    except Exception as e:
+        _dbg("MAJ: httpx indisponible (%s)" % e)
+        return
+    for nom in ("moulinettes.py", "interface.html", "logo.png"):
+        try:
+            r = httpx.get(base_url + nom, timeout=8, follow_redirects=True)
+            if r.status_code == 200 and r.content:
+                with open(os.path.join(BASE, nom), "wb") as f:
+                    f.write(r.content)
+                _dbg("MAJ %s OK (%d octets)" % (nom, len(r.content)))
+            else:
+                _dbg("MAJ %s -> statut %s" % (nom, r.status_code))
+        except Exception as e:
+            _dbg("MAJ %s -> erreur %s" % (nom, e))
+
+
+def _dbg(m):
+    try:
+        with open(os.path.join(BASE, "demarrage.log"), "a", encoding="utf-8") as f:
+            f.write(str(m) + "\n")
+    except Exception:
+        pass
+
+
+_dbg("=== start frozen=%s ===" % getattr(sys, "frozen", False))
+_auto_update()
+_dbg("apres auto_update")
+# charge moulinettes.py depuis le fichier externe (auto-updatable), en utilisant les libs embarquees
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("moulinettes", os.path.join(BASE, "moulinettes.py"))
+moulinettes = _ilu.module_from_spec(_spec)
+sys.modules["moulinettes"] = moulinettes
+_spec.loader.exec_module(moulinettes)
+_dbg("moulinettes charge OK")
+
 SELECTION = {"dossier": ""}   # dossier choisi par la comptable
 
 
@@ -311,5 +366,6 @@ def route_quitter():
 
 
 if __name__ == "__main__":
+    _dbg("avant uvicorn")
     threading.Timer(1.2, lambda: webbrowser.open("http://127.0.0.1:8765")).start()
     uvicorn.run(app, host="127.0.0.1", port=8765, log_level="warning")

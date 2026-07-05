@@ -44,9 +44,25 @@ def _auto_update():
             pass  # ce fichier n'a pas pu etre mis a jour -> on garde la version locale
 
 
-_auto_update()
+def _log(msg):
+    try:
+        with open(os.path.join(BASE, "launcher.log"), "a", encoding="utf-8") as f:
+            f.write(str(msg) + "\n")
+    except Exception:
+        pass
 
-if BASE not in sys.path:
-    sys.path.insert(0, BASE)
 
-runpy.run_path(os.path.join(BASE, "app.py"), run_name="__main__")
+try:
+    _log("=== demarrage lanceur ===")
+    _auto_update()
+    _log("auto-update fait")
+    if BASE not in sys.path:
+        sys.path.insert(0, BASE)
+    _log("lancement de app.py")
+    runpy.run_path(os.path.join(BASE, "app.py"), run_name="__main__")
+except SystemExit:
+    raise
+except BaseException:
+    import traceback
+    _log("CRASH:\n" + traceback.format_exc())
+    raise

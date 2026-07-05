@@ -29,6 +29,8 @@ Source: "moulinettes.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "interface.html"; DestDir: "{app}"; Flags: ignoreversion
 Source: "logo.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LISEZ-MOI.txt"; DestDir: "{app}"; Flags: ignoreversion
+; lien de mise a jour automatique (le lanceur telecharge le code depuis GitHub)
+Source: "update_url.txt"; DestDir: "{app}"; Flags: ignoreversion
 ; la cle API : ne PAS ecraser si elle existe deja (mise a jour)
 Source: "cle_api.txt"; DestDir: "{app}"; Flags: onlyifdoesntexist
 
