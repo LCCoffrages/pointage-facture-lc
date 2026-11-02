@@ -252,6 +252,14 @@ async function choisir(btn){
     const d = await r.json();
     if (!d.path){ return; }
 
+    // les releves peuvent etre melanges aux factures (Kevin, 02/11/2026) : on les reconnait a leur nom pour l'apercu
+    // (la Moulinette B, elle, les reconnait aussi a leur contenu)
+    const estReleve = f => !/^\s*-?\d[\d ]*,\d\d\s*-/.test(f) && /relev|extrait de compte|\bcb\b/i.test(f);
+    d.releves = (d.releves || []).concat((d.factures || []).filter(estReleve));
+    d.factures = (d.factures || []).filter(f => !estReleve(f));
+    d.nb_releves = d.releves.length;
+    d.nb_factures = d.factures.length;
+
     $('path').textContent = d.path;
     $('path').classList.remove('empty');
     $('compteur').textContent = ' · ' + d.nb_factures + ' fact. · ' + d.nb_releves + ' rel.';

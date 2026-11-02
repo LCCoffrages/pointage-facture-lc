@@ -28,6 +28,27 @@ Renvoie :
 Montants en euros. Si le ticket est en devise (CHF, USD), donne le montant tel qu'affiché."""
 
 
+RE_RENOMMEE = r"\s*-?\d[\d ]*,\d\d\s*-"          # « 33,30 - Amazon - ... » : facture deja renommee
+MARQUES_RELEVE = ("TOTAL DES MOUVEMENTS", "PAR CARTE BANCAIRE")   # dans tous les releves, dans aucune facture (test mai 2026)
+
+
+def est_releve(chemin):
+    """Releve bancaire (extrait de compte, releve CB), meme range au milieu des factures (Kevin, 02/11/2026 :
+    « moi je balance les relevé dans le meme dossier que les facture donc faut que ca marche »)."""
+    nom = os.path.basename(chemin)
+    if re.match(RE_RENOMMEE, nom) or "pointe" in nom.lower():
+        return False
+    if re.search(r"(?i)relev|extrait de compte|\bCB\b", nom):
+        return True
+    try:
+        doc = fitz.open(chemin)
+        t = "".join(doc[i].get_text() for i in range(min(3, len(doc)))).upper()
+        doc.close()
+    except Exception:
+        return False
+    return any(m in t for m in MARQUES_RELEVE)
+
+
 def _client(api_key):
     return anthropic.Anthropic(api_key=api_key)
 
@@ -83,7 +104,7 @@ def moulinette_a(dossier_factures, api_key, log, progres=None, workers=6):
     # on ignore ce qui ressemble a un releve
     a_traiter, ignores = [], []
     for p in pdfs:
-        (ignores if re.search(r"(?i)relev|extrait de compte|\bCB\b", os.path.basename(p)) else a_traiter).append(p)
+        (ignores if est_releve(p) else a_traiter).append(p)
     for p in ignores:
         log(f"  (ignore, ressemble a un releve : {os.path.basename(p)})")
     total = len(a_traiter)
@@ -159,15 +180,15 @@ def _factures_du_dossier(dossier):
 
 def moulinette_b(dossier, log, progres=None):
     cibles = _factures_du_dossier(dossier)
-    # les factures sont a la racine ; le releve est range dans un SOUS-dossier
+    # releves : tout PDF d'un sous-dossier, et ceux de la racine reconnus comme releves (nom ou contenu)
     racine = set(os.path.abspath(p) for p in glob.glob(os.path.join(dossier, "*.pdf")))
     tous = glob.glob(os.path.join(dossier, "**", "*.pdf"), recursive=True)
     releves = [r for r in tous
-               if os.path.abspath(r) not in racine
-               and "pointe" not in os.path.basename(r).lower()]
-    log(f"Moulinette B : {len(cibles)} facture(s), {len(releves)} releve(s) trouve(s) dans les sous-dossiers.")
+               if "pointe" not in os.path.basename(r).lower()
+               and (os.path.abspath(r) not in racine or est_releve(r))]
+    log(f"Moulinette B : {len(cibles)} facture(s), {len(releves)} releve(s) trouve(s).")
     if not releves:
-        log("  Aucun releve trouve. Range le PDF du releve dans un sous-dossier du dossier choisi.")
+        log("  Aucun releve trouve. Mets le PDF du releve bancaire dans le dossier choisi (ou dans un sous-dossier).")
         return 0, 0, 0
 
     # couleur de CETTE passe = selon le nombre de couleurs de passe deja presentes sur les releves
