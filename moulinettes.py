@@ -183,9 +183,14 @@ def moulinette_b(dossier, log, progres=None):
     # releves : tout PDF d'un sous-dossier, et ceux de la racine reconnus comme releves (nom ou contenu)
     racine = set(os.path.abspath(p) for p in glob.glob(os.path.join(dossier, "*.pdf")))
     tous = glob.glob(os.path.join(dossier, "**", "*.pdf"), recursive=True)
-    releves = [r for r in tous
-               if "pointe" not in os.path.basename(r).lower()
-               and (os.path.abspath(r) not in racine or est_releve(r))]
+    releves, vus = [], set()
+    for r in tous:
+        if "pointe" in os.path.basename(r).lower() or (os.path.abspath(r) in racine and not est_releve(r)):
+            continue
+        cle = (os.path.basename(r).lower(), os.path.getsize(r))   # le meme releve a la racine ET dans un sous-dossier : une fois
+        if cle not in vus:
+            vus.add(cle)
+            releves.append(r)
     log(f"Moulinette B : {len(cibles)} facture(s), {len(releves)} releve(s) trouve(s).")
     if not releves:
         log("  Aucun releve trouve. Mets le PDF du releve bancaire dans le dossier choisi (ou dans un sous-dossier).")
